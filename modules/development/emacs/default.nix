@@ -105,6 +105,7 @@
             p.tree-sitter-nu
           ]))
 
+          ob-nix
           pkgs.local.ob-janet
           janet-mode
           go-mode

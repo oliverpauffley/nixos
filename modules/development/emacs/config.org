@@ -1729,6 +1729,12 @@ We also use persp-projectile to link projectile and perspective together
 
   (add-hook 'terraform-mode-hook 'my-terraform-mode-init))
 #+end_src
+** Nix
+#+begin_src elisp
+(use-package ob-nix
+  :config
+  (append '((nix . t)) org-babel-load-languages))
+#+end_src
 ** Janet
 #+begin_src elisp
 (use-package janet-mode
