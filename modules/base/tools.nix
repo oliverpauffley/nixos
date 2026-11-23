@@ -32,6 +32,7 @@
         dust
         gnupg
         nh
+        nix-output-monitor
       ]
       ++ lib.optionals stdenv.hostPlatform.isDarwin [ pngpaste ];
   };
