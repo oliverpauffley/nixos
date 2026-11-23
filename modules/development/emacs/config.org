@@ -1123,6 +1123,9 @@ Copying some bits from DOOM. Bind "C-m" for git actions and "C-m c" for git crea
 *** Majutsu
 #+begin_src elisp
 (use-package majutsu
+   :config
+   (transient-suffix-put 'majutsu-dispatch "k" :key "x")
+   (setq majustsu-display-buffer-function #'majutsu-display-buffer-fullcolumn-most-v1)
    :bind
    (:map global-map ("C-c g g" . majutsu))
    (:map majutsu-mode-map
