@@ -9,18 +9,18 @@
     }:
     let
       emacs-base =
-        if pkgs.stdenv.hostPlatform.isDarwin then
-          pkgs.emacs-macport.override {
-            withNativeCompilation = true;
-            withTreeSitter = true;
-            withSQLite3 = true;
-          }
-        else
-          pkgs.emacs-gtk.override {
-            withNativeCompilation = true;
-            withTreeSitter = true;
-            withSQLite3 = true;
-          };
+        # if pkgs.stdenv.hostPlatform.isDarwin then
+        #   pkgs.emacs-macport.override {
+        #     withNativeCompilation = true;
+        #     withTreeSitter = true;
+        #     withSQLite3 = true;
+        #   }
+        # else
+        pkgs.emacs-gtk.override {
+          withNativeCompilation = true;
+          withTreeSitter = true;
+          withSQLite3 = true;
+        };
 
       emacsPackages =
         epkgs: with epkgs; [
