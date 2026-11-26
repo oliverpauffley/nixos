@@ -10,6 +10,7 @@
     {
       programs.nushell = {
         enable = true;
+        loadSessionVariables = true;
         environmentVariables = {
           "NODE_EXTRA_CA_CERTS" = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
         };

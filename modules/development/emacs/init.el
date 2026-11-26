@@ -1,3 +1,5 @@
+;;; -*- lexical-binding: t -*-
+
 ;;; Package --- Summary
 
 ;;; Commentary:

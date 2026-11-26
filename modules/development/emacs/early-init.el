@@ -1,4 +1,4 @@
-;; -*- lexical-binding: t -*-
+;;; -*- lexical-binding: t -*-
 ;;; Code:
 (setq frame-resize-pixelwise t
       frame-inhibit-implied-resize nil

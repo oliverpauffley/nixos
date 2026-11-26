@@ -6,6 +6,7 @@
 ** Initial Setup
 first disable some unwanted UI elements
 #+begin_src elisp
+;;; -*- lexical-binding: t; -*-
 ;; disable unwanted UI elements
 (scroll-bar-mode -1)
 (setq byte-compile-warnings '(not free-vars unresolved noruntime lexical make-local))

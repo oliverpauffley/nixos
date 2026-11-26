@@ -236,7 +236,7 @@
         prettier
 
         # Essential tools
-        silver-searcher
+        silver-searcher-ng
 
         # latex
         tex

@@ -7,7 +7,11 @@
   flake.modules.homeManager.base = { pkgs, ... }: {
     home.packages = with pkgs; [
       ispell
-      (aspellWithDicts (dicts: with dicts; [ en en-computers en-science ]))
+      (aspellWithDicts (
+        dicts: with dicts; [
+          en
+        ]
+      ))
       wordnet
     ];
   };
