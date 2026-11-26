@@ -31,6 +31,7 @@
             hpkgs.doctest
             hpkgs.fourmolu
             hpkgs.quickcheck-classes
+            hpkgs.cabal-bounds
           ]
         ))
         haskellPackages.hoogle
