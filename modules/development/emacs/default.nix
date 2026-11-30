@@ -108,6 +108,7 @@
           ob-nix
           pkgs.local.ob-janet
           janet-mode
+          pkgs.local.janet-lsp-el
           go-mode
           lua-mode
           rust-mode

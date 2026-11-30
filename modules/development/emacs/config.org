@@ -79,7 +79,7 @@ don't show the initial emacs screen
 
 use y/n prompts
 #+begin_src elisp
-(fset 'yes-or-no-p 'y-or-n-p)
+(setq use-short-answers t)
 #+end_src
 
 setup custom-file
@@ -179,8 +179,8 @@ Like vim but better!
      '("-" . text-scale-decrease)
      '("<SPC>" . consult-projectile-find-file)
      '("." . find-file)
-     '("p" . 'projectile-command-map)
-     '("i" . 'my-insert-map)
+     '("p" . projectile-command-map)
+     '("i" . my-insert-map)
      )
     (meow-normal-define-key
      '("0" . meow-expand-0)
@@ -245,7 +245,7 @@ Like vim but better!
      '("x" . meow-line)
      '("X" . meow-goto-line)
      '("y" . meow-save)
-     '("Y" . meow-sync-grab)[(uw.otel.v1.attribute) = { name: "basket_id" } ]
+     '("Y" . meow-sync-grab)
      '("z" . meow-pop-selection)
      '("'" . repeat)
      '("<escape>" . ignore)
@@ -290,7 +290,7 @@ Like vim but better!
     (add-to-list 'meow-mode-state-list '(magit-stash-mode . motion))
     (add-to-list 'meow-mode-state-list '(magit-refs-mode . motion))
     (add-to-list 'meow-mode-state-list '(forge-topic-mode . motion))
-    (add-to-list 'meow-mode-state-list '(majustsu-mode . motion))
+    (add-to-list 'meow-mode-state-list '(majutsu-mode . motion))
     (add-to-list 'meow-mode-state-list '(ediff-mode . motion))
     ;; keep the expand hints around a while longer
     (setq meow-expand-hint-remove-delay 3.0)
@@ -334,9 +334,6 @@ getting vim like repetition of commands
   (use-package org
     :ensure t
     :demand t
-    :init
-    (auto-fill-mode -1)
-
 
     :bind
     (:map global-map ("C-c C" . #'org-capture)
@@ -354,13 +351,10 @@ getting vim like repetition of commands
                "* Entry: %?\n\n  %i\n"
          :empty-lines 1)
             )
-          org-hide-leading-stars             t
           org-hide-macro-markers             t
           org-ellipsis                       " ⤵"
           org-image-actual-width             600
-          org-redisplay-inline-images        t
-          org-display-inline-images          t
-          org-startup-with-inline-images     "inlineimages"
+          org-startup-with-inline-images     t
           org-pretty-entities                t
           org-fontify-whole-heading-line     t
           org-fontify-done-headline          t
@@ -377,6 +371,7 @@ getting vim like repetition of commands
           org-log-done                       'time
           org-log-into-drawer t
   	      diary-file "~/org/diary"
+          org-modern-fold-stars '(("▶" . "▼") ("▷" . "▽") ("►" . "▾") ("▹" . "▿") ("▸" . "▾"))
           diary-date-forms diary-european-date-forms
   	      org-agenda-diary-file 'diary-file
   	      org-agenda-include-diary t
@@ -393,11 +388,8 @@ getting vim like repetition of commands
                             "~/org/contacts.org.gpg")
           calendar-date-style 'european
           org-todo-keywords '((sequence "TODO(t)" "IN-PROGRESS(i)" "|" "DONE(d)" "CANCELED(c)"))
-          org-todo-keywords-for-agenda '(#("CANCELED" 0 8 (face org-done)) #("DONE" 0 4 (face org-done))
- #("IN-PROGRESS" 0 11 (face org-verbatim)) #("TODO" 0 4 (face org-todo)))
-
           org-confirm-babel-evaluate nil)
-    :hook (org-mode . global-org-modern-mode)
+    :hook (org-mode . org-modern-mode)
           (org-mode . (lambda ()
                            (apheleia-mode -1)
                            (setq-local apheleia-format-on-save nil)))
@@ -456,9 +448,8 @@ expand things like =<s= to src blocks
 (use-package gnuplot
   :init
   (org-babel-do-load-languages
- 'org-babel-load-languages
- '((gnuplot . t)))
-  )
+   'org-babel-load-languages
+   (append org-babel-load-languages '((gnuplot . t)))))
 #+end_src
 ** Summarize Achievements
 Summarize my work achievements brag list. Must be run from the file
@@ -615,15 +606,19 @@ Some dependencies first
 ** ob-sql
 #+begin_src elisp
 (use-package ob-sql
-  :init
-  (append '((sql t)) org-babel-load-languages))
+  :config
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (append org-babel-load-languages '((sql . t)))))
 #+end_src
 ** ob-http
 run http requests from org files with org babel
 #+begin_src elisp
 (use-package ob-http
-  :init
-  (append '((http . t)) org-babel-load-languages))
+  :config
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (append org-babel-load-languages '((http . t)))))
 #+end_src
 ** Elfeed
 #+begin_src elisp
@@ -676,14 +671,16 @@ Reduce the number of minor modes by putting them in a menu.
 ** Projectile
 #+begin_src elisp
   (use-package projectile
-    :custom
-    (projectile-mode +1)
+    :demand t
+    :init
+    (setq projectile-project-search-path '(("~/code" . 5))
+          projectile-enable-caching 'persistent)
+    :config
     (add-to-list 'projectile-globally-ignored-directories "/nix/store*")
-    (add-to-list 'projectile-globally-ignored-directories "*vendor*" )
-    (setq
-     projectile-project-search-path '(("~/code" . 5))
-     projectile-enable-caching 'persistent
-          projectile-auto-discover "true")
+    (add-to-list 'projectile-globally-ignored-directories "*vendor*")
+    (add-to-list 'projectile-globally-ignored-directories "**/./direnv")
+    (add-to-list 'projectile-globally-ignored-directories "~/code/nixpkgs/pkgs/*")
+    (projectile-mode +1)
     :bind (("C-c \/" . project-find-regexp)
 	   :map projectile-mode-map
          ("C-c p a" . projectile-add-known-project)
@@ -705,7 +702,6 @@ Reduce the number of minor modes by putting them in a menu.
   (setq sp-autodelete-pair nil)
   (setq sp-autodelete-closing-pair nil)
   (setq sp-autodelete-opening-pair nil)
-  (setq smartparens-strict-mode t)
   (let ((unless-list '(sp-point-before-word-p
                          sp-point-after-word-p
                          sp-point-before-same-p)))
@@ -812,8 +808,6 @@ This is to prevent possible `tramp' calls."
 #+begin_src elisp
 ;; Example configuration for Consult
 (use-package consult
-  :after pr-review
-
   ;; Enable automatic preview at point in the *Completions* buffer. This is
   ;; relevant when you use the default completion UI.
   :hook (completion-list-mode . consult-preview-at-point-mode)
@@ -1125,12 +1119,18 @@ Copying some bits from DOOM. Bind "C-m" for git actions and "C-m c" for git crea
 (use-package majutsu
    :config
    (transient-suffix-put 'majutsu-dispatch "k" :key "x")
-   (setq majustsu-display-buffer-function #'majutsu-display-buffer-fullcolumn-most-v1)
+   (setq majutsu-display-buffer-function #'majutsu-display-buffer-fullcolumn-most-v1)
+   (add-to-list 'magit-section-initial-visibility-alist '(jj-commit . hide))
+   (setq majutsu-log-template-description
+         [:if [:description]
+              [:truncate_end 90 [:method [:description] :first_line] "…"]
+              [:label
+               [:if [:empty] "empty"]
+               [:label "description placeholder" "(no desc)"]]])
    :bind
    (:map global-map ("C-c g g" . majutsu))
    (:map majutsu-mode-map
-              ("x" . majutsu-abandon))
-)
+              ("x" . majutsu-delete-thing)))
 (use-package majutsu-forge
   :after (majutsu forge)
   :config
@@ -1357,7 +1357,6 @@ yet, since reviewing a PR doesn't require ever fetching it."
 ** Which key
 #+begin_src elisp
 (use-package which-key
-    :defer t
     :config
     (which-key-mode 1))
 #+end_src
@@ -1391,7 +1390,7 @@ used to view logs nicely
   ;;(setq lsp-session-file (concat user-cache-directory "lsp-session-v1"))
   ;; don't show the top breadcrumbs by default
   (setq lsp-headerline-breadcrumb-enable nil)
-  (setq lsp-inlay-hints-mode t)
+  (setq lsp-inlay-hint-enable t)
   ;; keep more log data
   (setq lsp-log-max 10000)
   (setq lsp-completion-provider :none) ;; we use Corfu!
@@ -1444,7 +1443,7 @@ used to view logs nicely
 (use-package yasnippet
   :ensure t
   :defer t
-  :bind (:prefix-map my-insert :prefix "C-c i" ("s" . yas-insert-snippet))
+  :bind (:map my-insert-map ("s" . yas-insert-snippet))
   :config
   (setq
    yas-verbosity 1
@@ -1488,12 +1487,7 @@ Most formatting tasks should be handled with apheleia .
   :config
     (keymap-unset haskell-mode-map "C-c c")
     (add-hook 'haskell-mode-hook 'haskell-auto-insert-module-template)
-    (advice-add 'compilation-start :around #'envrc-propagate-environment)
-  :hook (my/completions .
-          (lambda ()
-            (set (make-local-variable 'company-backends)
-                 (append '((company-capf company-dabbrev-code))
-                         company-backends)))))
+    (advice-add 'compilation-start :around #'envrc-propagate-environment))
 
 (use-package consult-hoogle
   :bind (:map haskell-mode-map ("C-c c h" . hoogle-buffer)
@@ -1510,7 +1504,7 @@ Most formatting tasks should be handled with apheleia .
 
 (org-babel-do-load-languages
  'org-babel-load-languages
- '((haskell . t)))
+ (append org-babel-load-languages '((haskell . t))))
 
 #+end_src
 
@@ -1533,12 +1527,12 @@ Most formatting tasks should be handled with apheleia .
 
 (use-package go-ts-mode
   :mode (("\\.go$" . go-ts-mode))
+  :hook (go-ts-mode . my-go-mode-setup)
   :config
   (setq go-ts-mode-indent-offset 4))
 
 (use-package go-mode
   :ensure t
-  :hook ((go-mode go-mode) . my-go-mode-setup)
   :custom (gofmt-command "goimports"))
 #+end_src
 *** Lisp
@@ -1584,6 +1578,7 @@ Most formatting tasks should be handled with apheleia .
 (use-package dired
   :bind (:map dired-mode-map
               ("_" . dired-up-directory))
+  :hook (dired-mode . all-the-icons-dired-mode)
   :config
   ;; delete words in dired buffers
   (defun up-directory (arg)
@@ -1600,10 +1595,8 @@ Most formatting tasks should be handled with apheleia .
         ;; Always copy/delete recursively
         dired-recursive-copies 'always
         dired-recursive-deletes 'top
-        all-the-icons-dired-mode t
         dired-kill-when-opening-new-dired-buffer t
         dired-auto-revert-buffer #'dired-buffer-stale-p
-        lsp-dired-mode t
         dired-isearch-filenames t
         ;; Ask whether destination dirs should get created when copying/removing files.
         dired-create-destination-dirs 'ask
@@ -1718,7 +1711,7 @@ We also use persp-projectile to link projectile and perspective together
 
 (org-babel-do-load-languages
  'org-babel-load-languages
- '((scheme . t)))
+ (append org-babel-load-languages '((scheme . t))))
 #+end_src
 ** Terraform
 #+begin_src elisp
@@ -1736,25 +1729,24 @@ We also use persp-projectile to link projectile and perspective together
 #+begin_src elisp
 (use-package ob-nix
   :config
-  (append '((nix . t)) org-babel-load-languages))
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (append org-babel-load-languages '((nix . t)))))
 #+end_src
 ** Janet
 #+begin_src elisp
 (use-package janet-mode
-  :after lsp
-  :config
-  (add-to-list 'lsp-language-id-configuration
-               '(janet-mode . "janet"))
+  :after lsp)
 
-    (lsp-register-client (make-lsp-client
-                        :new-connection (lsp-stdio-connection "janet-lsp")
-                        :activation-fn (lsp-activate-on "janet")
-                        :server-id 'janet-lsp)))
+(use-package janet-lsp
+  :after lsp-mode)
 
 (use-package ob-janet
   :after org
   :config
-  (append '((janet . t)) org-babel-load-languages))
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (append org-babel-load-languages '((janet . t)))))
 #+end_src
 ** Linear-emacs
 #+begin_src elisp
@@ -1854,17 +1846,16 @@ For cucumber style testing.
 ** Display Buffer Rules
 We can use display buffer alist to tweak how windows are shown
 #+begin_src elisp
-(add-to-list 'display-buffer-alist
-             '(
-               ("\\*Meow Cheatsheet\\*"
-                (display-buffer-reuse-mode-window
-                 display-buffer-below-selected))
-               ("\\*vterm.*\\"
-               (display-buffer-reuse-mode-window
-                display-buffer-pop-up-window))
-               ("\\*compilation\\*"
-               (display-buffer-reuse-window display-buffer-at-bottom)
-               (window-height . 0.25))))
+(dolist (rule '(("\\*Meow Cheatsheet\\*"
+                 (display-buffer-reuse-mode-window
+                  display-buffer-below-selected))
+                ("\\*vterm.*"
+                 (display-buffer-reuse-mode-window
+                  display-buffer-pop-up-window))
+                ("\\*compilation\\*"
+                 (display-buffer-reuse-window display-buffer-at-bottom)
+                 (window-height . 0.25))))
+  (add-to-list 'display-buffer-alist rule))
 #+end_src
 
 ** Agent Shell
@@ -1948,10 +1939,9 @@ show rgb colours highlighted with their colour in buffers.
   (require 'nushell-ts-babel)
   (defun my/nushell/mode-hook ()
     (corfu-mode 1)
-    (highlight-parentheses-mode 1)
     (electric-pair-local-mode 1)
     (electric-indent-local-mode 1))
-  (add-hook 'nushell-ts-mode-hook 'hfj/nushell/mode-hook))
+  (add-hook 'nushell-ts-mode-hook #'my/nushell/mode-hook))
 #+end_src
 
 ** Ghostel

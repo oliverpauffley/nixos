@@ -17,6 +17,7 @@
       ignores = [
         ".envrc"
         ".direnv/*"
+        ".projectile-cache.eld"
       ];
       signing = {
         signByDefault = true;
