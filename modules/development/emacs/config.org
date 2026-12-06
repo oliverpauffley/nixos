@@ -1485,6 +1485,7 @@ Most formatting tasks should be handled with apheleia .
 (use-package haskell-mode
   :mode (("\\.hs$" . haskell-mode))
   :config
+    (setq lsp-inlay-hint-enable nil)
     (keymap-unset haskell-mode-map "C-c c")
     (add-hook 'haskell-mode-hook 'haskell-auto-insert-module-template)
     (advice-add 'compilation-start :around #'envrc-propagate-environment))
@@ -1732,6 +1733,12 @@ We also use persp-projectile to link projectile and perspective together
   (org-babel-do-load-languages
    'org-babel-load-languages
    (append org-babel-load-languages '((nix . t)))))
+(with-eval-after-load 'lsp-mode
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection "nixd")
+                    :major-modes '(nix-mode)
+                    :priority 0
+                    :server-id 'nixd)))
 #+end_src
 ** Janet
 #+begin_src elisp
@@ -2007,4 +2014,216 @@ Pick a Ghostel terminal via consult with live preview (and create-on-miss) with 
          ("m" . consult-ghostel-project)
          :map ghostel-semi-char-mode-map
          ("C-c h" . consult-ghostel-history)))
+#+end_src
+
+** Hledger
+#+begin_src elisp
+(use-package ledger-mode
+  :custom
+  ((ledger-binary-path "hledger")
+   (ledger-mode-should-check-version nil)
+   (ledger-report-auto-width nil)
+   (ledger-report-links-in-register nil)
+   (ledger-report-native-highlighting-arguments '("--color=always")))
+  :config
+  (setq ledger-reports
+      '(("bal"     "%(binary) -f %(ledger-file) bal")
+        ("reg"     "%(binary) -f %(ledger-file) reg")
+        ("payee"   "%(binary) -f %(ledger-file) reg payee:%(payee)")
+        ("account" "%(binary) -f %(ledger-file) reg %(account)")
+        ("bs"      "%(binary) -f %(ledger-file) bs")
+        ("is"      "%(binary) -f %(ledger-file) is")
+        ("cf"      "%(binary) -f %(ledger-file) cf")))
+   ;; Align amounts further right, leaving room for longer account names (default 52):
+  (setq ledger-post-amount-alignment-column 64)
+
+   ;; Show new entries added by hledger add or hledger-web (appended to the file):
+  (add-hook 'ledger-mode-hook #'auto-revert-tail-mode)
+
+   ;; M-1 folds every entry to its first line, for quick scanning; M-0 unfolds.
+  (with-eval-after-load 'ledger-mode
+   (define-key ledger-mode-map (kbd "M-1") (lambda () (interactive) (set-selective-display 1)))
+   (define-key ledger-mode-map (kbd "M-0") (lambda () (interactive) (set-selective-display nil))))
+
+   ;; Some highlighting for CSV rules files:
+  (add-to-list 'auto-mode-alist '("\\.rules\\'" . conf-mode))
+  :mode ("\\.journal\\'" "\\.hledger\\'" "\\.ledger\\'"))
+#+end_src
+
+And for error checking
+#+begin_src elisp
+(use-package flycheck-hledger
+  :after (flycheck ledger-mode))
+#+end_src
+
+** Hyperbole
+#+begin_src elisp
+;; Default values herein represent the settings Hyperbole will default
+;; to if not set within this `use-package' configuration.
+(use-package hyperbole
+
+  ;; Install the package from a package archive if not already installed
+  :ensure t
+
+  ;; Hyperbole binds {C-h h} in the `global-map' to display its
+  ;; minibuffer command menus. If you prefer a different binding,
+  ;; you can restore the standard Emacs binding of {C-h h} and set
+  ;; your preferred Hyperbole menu binding: example {C-c h} by
+  ;; uncommenting the next three lines:
+  ;; :config
+  ;;   (global-set-key (kbd "C-h h") #'view-hello-file)
+  ;;   (global-set-key (kbd "C-c h") #'hyperbole)
+
+  :init
+  ;; Enable or disable the global Hyperbole minor mode on startup:
+  ;;   1 - enabled after Hyperbole is loaded so the Action and
+  ;;       Assist Smart Keys are active
+  ;;
+  ;;   0 - off (default)
+  (hyperbole-mode 1)
+
+  ;; Initialize the global HyWiki minor mode to one of these values:
+  ;; - :all   - highlight HyWikiWords in all editable buffers except
+  ;;            those with a major mode in ‘hypb:exclude-major-modes’;
+  ;;            also enable ‘hyperbole-mode’ minor mode if off.
+  ;;
+  ;; - :pages - highlight HyWikiWords in HyWiki pages only (Org files in
+  ;;            ‘hywiki-directory’); also enable ‘hyperbole-mode’ minor
+  ;;            mode if off. (default)
+  ;;
+  ;; - nil    - no highlighting, the ‘hywiki-mode’ is disabled.
+  (hywiki-mode :all)
+
+  ;; If you want to treat your Hyperbole link buttons like Org links,
+  ;; uncomment this next Lisp sexpression and then you can surround
+  ;; your Hyperbole buttons with double square brackets and get Org
+  ;; link highlighting, e.g. [[bug#8291]].
+  ;;
+  ;; (push #'hyperbole-activate-button org-open-link-functions)
+
+  :bind
+  (:map hyperbole-mode-map
+    ;; Bind Smart Keys: {M-RET} executes `action-key' and {C-u M-RET}
+    ;; executes `assist-key' via this next binding
+    ("M-RET" . hkey-either))
+
+  :custom
+  ;; Action and Assist Key Customizations
+
+  ;; Customize how Hyperbole and Org mode share the M-RET key:
+  ;;   t        - With `hyperbole-mode' enabled, Hyperbole controls the
+  ;;              key.
+  ;;
+  ;;   'buttons - With `hyperbole-mode enabled', Hyperbole controls the
+  ;;              key only when on a button or link; otherwise, Org
+  ;;              controls it. (default)
+  ;;
+  ;;   nil      - In Org mode, Org controls the key.
+  (hsys-org-enable-smart-keys t)
+
+  ;; HyRolo Customizations
+
+  ;; Uncomment and set `hyrolo-file-list' to a list of files,
+  ;; directories and file wildcard expressions you want to find notes,
+  ;; contacts or any hierarchical records in.  Directories are
+  ;; searched recursively and filtered to only Org, Markdown, Koutline
+  ;; and Emacs outline files.  The first entry is where HyRolo adds
+  ;; new records.  (default = '("~/.rolo.org"))
+  ;;
+  (hyrolo-file-list '("~/org/" "~/org-roam/" "~/Documents/notes/"))
+
+  ;; HyWiki Customizations
+
+  ;; Uncomment and set `hywiki-directory' to the directory to store
+  ;; all HyWiki pages in (default = "~/hywiki/").
+  ;;
+ (hywiki-directory "~/hywiki/")
+
+  ;; If using these settings:
+  ;;   (hywiki-mode :all)
+  ;;   (hsys-org-enable-smart-keys t)
+  ;;
+  ;; then when Hyperbole's Action Key, {M-RET}, is pressed on any
+  ;; potential WikiWord, e.g. any capitalized word, in any text or
+  ;; programming buffer comment, it will display a page file of notes
+  ;; associated with that WikiWord, creating it if it doesn't exist.
+  ;;
+  ;; If there are major-modes where you want to disable this
+  ;; capability, uncomment the following line and add the mode names
+  ;; inside the empty list:
+  ;; (hywiki-word-create-exclude-action-key-modes '())
+
+  ;; Koutliner Customizations
+
+  ;; Inline image display can be toggled on/off with {C-c C-x C-v} but
+  ;; if you want inline images to display all the time in Koutline
+  ;; buffers, uncomment the next sexpression:
+  ;;   (add-hook 'kotl-mode-hook 'iimage-mode)
+
+  ;; NOTE: As of Hyperbole version 9.3.0, the Koutliner uses `C-c ;'
+  ;; as the prefix for mode-specific <letter> key bindings (prior
+  ;; prefix was `C-c'); this avoids overriding global user settings of
+  ;; `C-c <letter>'.
+  ;;
+  ;;   If you want the prior Koutline {C-c <letter>} key bindings
+  ;;   in addition to the current ones on {C-c ; <letter>), uncomment the
+  ;;   following line:
+  ;;     (kotl-mode:set-letter-prefix-control-c)
+
+  ;;   If you want to use your own prefix for these letter
+  ;;   keys, uncomment the following line and substitute your prefix:
+  ;;     (kotl-mode:set-letter-prefix-standard "your-prefix-string")
+
+  ;; Customize the behavior of the <tab> and S-<tab> keys in a Koutline.
+  ;; One of three possible values:
+  ;;   nil      - {TAB} demotes the current tree and {Shift-TAB}
+  ;;              promotes the tree. (default)
+  ;;
+  ;;   'cycle  -  enables Org-like outline view cycling when point is in
+  ;;              a context other than that specified by
+  ;;              ‘org-cycle-emulate-tab’.  See {C-h f
+  ;;              kotl-mode:tab-command RET} for details.
+  ;;
+  ;;   t       -  makes {TAB} indent lines and insert literal <tab>
+  ;;              characters according to the context setting of
+  ;;              ‘kotl-mode:emulate-tab’, which also determines where
+  ;;              {Shift-TAB} deletes backward.
+  (kotl-mode:tab-flag nil)
+
+  ;; Setup contexts where ‘kotl-mode:tab-command’ should override
+  ;; `kotl-mode:tab-flag' and run ‘kotl-mode:indent-line’, often
+  ;; inserting a <tab> character.
+  ;; Potential values are:
+  ;;   nil         - Never
+  ;;
+  ;;   white       - Only in completely white lines
+  ;;
+  ;;   whitestart  - Only at the beginning of lines, before the first
+  ;;                 non-white char
+  ;;
+  ;;   t           - Everywhere except in headlines
+  ;;
+  ;;   exc-hl-bol  - Everywhere except at the start of a headline
+  (kotl-mode:emulate-tab nil)
+
+  ;; Configure whether `kotl-mode:indent-line' uses tabs and spaces or
+  ;; spaces only.
+  ;; Potential values are:
+  ;;   t   - may insert literal <tab> characters. (default)
+  ;;
+  ;;   nil - may insert <spc> characters only.
+  (kotl-mode:indent-tabs-mode t)
+
+  ;; Prior to the addition of Org-style visibility cycling to the
+  ;; Koutliner on the TAB key, a press of the Action Key on a Koutline
+  ;; cell line used to toggle showing/hiding the tree rooted at point.
+  ;; Today, this does nothing.
+  ;;
+  ;; Uncomment the next expression if you prefer the prior behavior
+  ;; but note that if `hywiki-mode' is set to `:all' when point is on
+  ;; a capitalized word, an Action Key press will create a new HyWiki
+  ;; page, as that has higher priority than this setting.
+  ;;
+  ;; (kotl-mode:action-key-default-function 'kotl-mode:show-or-hide-tree)
+  )
 #+end_src

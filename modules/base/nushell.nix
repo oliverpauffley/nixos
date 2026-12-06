@@ -27,8 +27,8 @@
 
         '';
         extraConfig = ''
-          let carapace_completer = {|spans|
-          carapace $spans.0 nushell ...$spans | from json
+          let carapace_completer = {|place|
+            ${lib.getExe pkgs.carapace} $place.command.0 nushell ...$place.command | from json
           }
           $env.config = {
            show_banner: false,
@@ -47,7 +47,6 @@
            }
           }
         '';
-
       };
       programs.carapace = {
         enable = true;

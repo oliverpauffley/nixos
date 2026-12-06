@@ -198,6 +198,8 @@
           smart-jump
           solo-rpg
           pkgs.local.structured-log-mode
+          ledger-mode
+          flycheck-hledger
 
           # My packages
           pkgs.local.vaarn
