@@ -443,6 +443,33 @@ expand things like =<s= to src blocks
   :custom
   (org-contacts-files '("~/org/contacts.org.gpg")))
 #+end_src
+** Org-remark
+#+begin_src elisp
+(use-package org-remark-global-tracking
+  ;; It is recommended that `org-remark-global-tracking-mode' be
+  ;; enabled when Emacs initializes. You can set it in
+  ;; `after-init-hook'.
+  :hook after-init
+  :config
+  ;; Selectively keep or comment out the following if you want to use
+  ;; extensions for Info-mode, EWW, and NOV.el (EPUB) respectively.
+  (use-package org-remark-info :after info :config (org-remark-info-mode +1))
+  (use-package org-remark-eww  :after eww  :config (org-remark-eww-mode +1)))
+  ;; (use-package org-remark-nov  :after nov  :config (org-remark-nov-mode +1))
+
+(use-package org-remark
+  :bind (;; :bind keyword also implicitly defers org-remark itself.
+         ;; Keybindings before :map is set for global-map. Adjust the keybinds
+         ;; as you see fit.
+         ("C-c n m" . org-remark-mark)
+         ("C-c n l" . org-remark-mark-line)
+         :map org-remark-mode-map
+         ("C-c n o" . org-remark-open)
+         ("C-c n ]" . org-remark-view-next)
+         ("C-c n [" . org-remark-view-prev)
+         ("C-c n r" . org-remark-remove)
+         ("C-c n d" . org-remark-delete)))
+#+end_src
 ** Gnu Plot
 #+begin_src elisp
 (use-package gnuplot
@@ -963,6 +990,8 @@ This is to prevent possible `tramp' calls."
   ;; (corfu-preview-current nil)    ;; Disable current candidate preview
   ;; (corfu-preselect 'prompt)      ;; Preselect the prompt
   ;; (corfu-on-exact-match 'insert) ;; Configure handling of exact matches
+  :custom
+  (global-corfu-minibuffer nil)
   :config
   ;; Enable auto completion, configure delay, trigger and quitting
 (setq corfu-auto t
@@ -1350,9 +1379,13 @@ yet, since reviewing a PR doesn't require ever fetching it."
   (add-hook 'ediff-quit-hook #'my-ediff-restore-window-config)
   (add-hook 'ediff-suspend-hook #'my-ediff-restore-window-config)
 
-  ;; j/k navigation in ediff control panel
-  (define-key ediff-mode-map (kbd "j") #'ediff-next-difference)
-  (define-key ediff-mode-map (kbd "k") #'ediff-previous-difference))
+  ;; j/k navigation in ediff control panel.  `ediff-mode-map' is nil
+  ;; until ediff builds it at the start of each session, so bind the
+  ;; keys from the hook that runs after it's built.
+  (defun my-ediff-bind-keys ()
+    (define-key ediff-mode-map (kbd "j") #'ediff-next-difference)
+    (define-key ediff-mode-map (kbd "k") #'ediff-previous-difference))
+  (add-hook 'ediff-keymap-setup-hook #'my-ediff-bind-keys))
 #+end_src
 ** Which key
 #+begin_src elisp
@@ -1409,7 +1442,10 @@ used to view logs nicely
     (setq-local completion-at-point-functions (list (cape-capf-buster #'lsp-completion-at-point))))
 
   :config
-  (setq lsp-file-watch-threshold 10000)
+  (setq lsp-file-watch-threshold 1000)
+  (dolist (dir '("[/\\\\]vendor\\'" "[/\\\\]node_modules\\'" "[/\\\\]\\.direnv\\'"
+                 "[/\\\\]target\\'" "[/\\\\]dist\\'" "[/\\\\]result\\'"))
+    (add-to-list 'lsp-file-watch-ignored-directories dir))
   (add-to-list 'lsp-language-id-configuration '(art-mode . "brossa"))
   (lsp-register-client
    (make-lsp-client
@@ -1988,6 +2024,9 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
 Run all compile commands in a Ghostel buffer.
 #+begin_src elisp
 (use-package ghostel-compile
+  :custom
+  ;; Follow the log output as it arrives (also honoured by ghostel-compile)
+  (compilation-scroll-output t)
   :hook (after-init . ghostel-compile-global-mode))
 #+end_src
 
@@ -2006,9 +2045,14 @@ Replace comint's built-in ansi-color-process-output with Ghostel's VT parser.
 Pick a Ghostel terminal via consult with live preview (and create-on-miss) with the consult-ghostel extension; with a prefix argument the pickers behave like ghostel / ghostel-project (C-u creates a new terminal):
 #+begin_src elisp
 (use-package consult-ghostel
-  :after (ghostel consult)
   :ensure nil
-  :hook (after-init . consult-ghostel-mode)
+  ;; Ships in ghostel's extensions/ dir, which isn't on the load-path.
+  :load-path (lambda ()
+               (list (expand-file-name
+                      "../extensions/consult-ghostel"
+                      (file-name-directory (locate-library "ghostel")))))
+  ;; Loaded lazily via :bind, so after-init has already run by then.
+  :config (consult-ghostel-mode 1)
   :bind (("C-x m" . consult-ghostel)
          :map project-prefix-map
          ("m" . consult-ghostel-project)
@@ -2101,6 +2145,8 @@ And for error checking
   ;;
   ;; (push #'hyperbole-activate-button org-open-link-functions)
 
+  :hook (kotl-mode . iimage-mode)
+
   :bind
   (:map hyperbole-mode-map
     ;; Bind Smart Keys: {M-RET} executes `action-key' and {C-u M-RET}
@@ -2130,7 +2176,7 @@ And for error checking
   ;; and Emacs outline files.  The first entry is where HyRolo adds
   ;; new records.  (default = '("~/.rolo.org"))
   ;;
-  (hyrolo-file-list '("~/org/" "~/org-roam/" "~/Documents/notes/"))
+  (hyrolo-file-list '("~/org/" "~/hywiki/"))
 
   ;; HyWiki Customizations
 
@@ -2158,7 +2204,6 @@ And for error checking
   ;; Inline image display can be toggled on/off with {C-c C-x C-v} but
   ;; if you want inline images to display all the time in Koutline
   ;; buffers, uncomment the next sexpression:
-  ;;   (add-hook 'kotl-mode-hook 'iimage-mode)
 
   ;; NOTE: As of Hyperbole version 9.3.0, the Koutliner uses `C-c ;'
   ;; as the prefix for mode-specific <letter> key bindings (prior

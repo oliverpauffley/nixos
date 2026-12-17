@@ -165,6 +165,7 @@
           org-contacts
           org-cliplink
           org-modern
+          org-remark
           elfeed
           elfeed-org
           elfeed-goodies
@@ -270,6 +271,10 @@
             "--fg-daemon"
           ];
           KeepAlive = true;
+          # launchd's default soft limit is 256 open files, which file
+          # watchers (LSP, auto-revert, dired) quickly exhaust.
+          SoftResourceLimits.NumberOfFiles = 10240;
+          HardResourceLimits.NumberOfFiles = 10240;
         };
       };
 
